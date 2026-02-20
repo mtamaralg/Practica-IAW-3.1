@@ -1,0 +1,44 @@
+version: '3.4'
+
+services:
+  # Servicio de base de datos
+  mysql:
+    image: mysql:9.1
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=prestashop
+      - MYSQL_USER=ps_user
+      - MYSQL_PASSWORD=ps_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: always
+
+  # Aplicación PrestaShop
+  prestashop:
+    image: prestashop/prestashop:8
+    environment:
+      - DB_SERVER=mysql
+    volumes:
+      - prestashop_data:/var/www/html
+    restart: always
+    depends_on:
+      - mysql
+
+  # Servidor HTTPS y Proxy Inverso
+  https-portal:
+    image: steveltn/https-portal:1
+    ports:
+      - 80:80
+      - 443:443
+    restart: always
+    environment:
+      # Configuración del dominio y destino del tráfico
+      DOMAINS: "practicamarinahttps.ddns.net -> http://prestashop:80"
+      # STAGE 'production' para solicitar un certificado válido real
+      STAGE: 'production' 
+    depends_on:
+      - prestashop
+
+volumes:
+  mysql_data:
+  prestashop_data:
