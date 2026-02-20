@@ -1,45 +1,48 @@
-# Practica-IAW-3.1
-Práctica: HTTPS con Let's Encrypt, Docker y Docker Compose
-Asignatura: Implantación de Aplicaciones Web (IAW)
+# Práctica: HTTPS con Let's Encrypt, Docker y Docker Compose
 
-Alumna: Marina
+**Asignatura:** Implantación de Aplicaciones Web (IAW)  
+**Curso:** 2024/2025  
+**Alumno/a:** Marina  
+**URL del sitio:** [https://practicamarinahttps.ddns.net](https://practicamarinahttps.ddns.net)
 
-URL del sitio: https://practicamarinahttps.ddns.net
+---
 
-1. Introducción
-En esta práctica se ha procedido a la puesta en producción de un sitio web PrestaShop securizado mediante el protocolo HTTPS. Para ello, se ha utilizado Docker como tecnología de contenedores y la imagen HTTPS-PORTAL, que automatiza la obtención y renovación de certificados SSL a través de Let's Encrypt.
+## 1. Introducción
+En esta práctica se ha realizado el despliegue de una plataforma de comercio electrónico **PrestaShop** utilizando contenedores **Docker**. El objetivo principal ha sido securizar el acceso mediante el protocolo **HTTPS**, utilizando certificados SSL gratuitos emitidos por la Autoridad de Certificación **Let's Encrypt**.
 
-2. Acciones Realizadas
-2.1. Infraestructura en AWS
-Se ha creado una instancia EC2 en AWS Academy utilizando una imagen de Ubuntu 24.04.
+Para automatizar este proceso, se ha implementado la imagen **HTTPS-PORTAL**, que integra un servidor Nginx y un cliente del protocolo **ACME** para la gestión automática de los certificados.
 
-Se ha configurado un Security Group con los puertos necesarios abiertos: 22 (SSH), 80 (HTTP) y 443 (HTTPS).
 
-La instancia cuenta con 20 GB de almacenamiento y es de tipo t2.small (o superior) para garantizar el rendimiento de PrestaShop.
 
-2.2. Configuración del Nombre de Dominio (DNS)
-Se ha registrado el dominio practicamarinahttps.ddns.net en el proveedor No-IP (tras comprobar que Freenom no permitía nuevos registros).
+---
 
-Se han configurado los registros DNS de tipo A apuntando a la dirección IP pública de la instancia de AWS.
+## 2. Descripción del entorno
+Para garantizar el correcto funcionamiento de los servicios, se han configurado los siguientes recursos en la nube:
 
-2.3. Instalación de Docker
-Se ha procedido a la instalación de Docker y Docker Compose en la instancia mediante la terminal SSH.
+* **Instancia EC2**: Se ha seleccionado un tipo de instancia `t2.small` (o superior) para soportar la carga de memoria de PrestaShop y MySQL.
+* **Almacenamiento**: Se han asignado 20 GB de disco SSD para albergar las imágenes y volúmenes de datos.
+* **Configuración de Red (Security Groups)**: Se han habilitado reglas de entrada para los siguientes protocolos:
+    * **SSH (22)**: Para la administración remota de la instancia.
+    * **HTTP (80)**: Necesario para la validación inicial de Let's Encrypt.
+    * **HTTPS (443)**: Para el acceso seguro de los usuarios finales.
 
-Se han habilitado los servicios de Docker para su ejecución automática al inicio del sistema.
+---
 
-3. Configuración de Docker Compose
-El archivo docker-compose.yml define tres servicios principales:
+## 3. Acciones realizadas paso a paso
 
-mysql: Base de datos MySQL 9.1 para almacenar la información de la tienda.
+### Paso 1 y 2: Despliegue en AWS y obtención de IP
+Se lanzó la instancia en Amazon Web Services (AWS Academy) y se identificó la dirección **IP pública** asignada, necesaria para la configuración de los registros DNS.
 
-prestashop: Aplicación de comercio electrónico que depende del servicio de base de datos.
+### Paso 3 y 4: Registro de Dominio y Configuración DNS
+Debido a la inestabilidad técnica del servicio Freenom, se optó por una solución alternativa:
+1. **Registro en No-IP**: Se creó el hostname `practicamarinahttps.ddns.net`.
+2. **Configuración de Registros A**: Se creó un registro de tipo **A** apuntando a la IP pública de la instancia EC2, permitiendo así que el tráfico web llegue al servidor mediante un nombre de dominio.
+3. **Verificación**: Se comprobó la propagación del DNS mediante herramientas externas como DNSChecker.
 
-https-portal: Actúa como proxy inverso. Se encarga de recibir las peticiones por los puertos 80 y 443, redirigirlas al contenedor de PrestaShop y gestionar el certificado SSL con Let's Encrypt de forma automática.
-
-YAML
-# Fragmento clave de la configuración de HTTPS-PORTAL
-environment:
-  DOMAINS: 'practicamarinahttps.ddns.net -> http://prestashop:80'
-  STAGE: 'production' # Solicita certificado real
-4. Resultado Final
-El sitio es accesible de forma segura. Se ha verificado que al acceder a la URL, el navegador muestra el candado de seguridad y el certificado emitido por la autoridad de certificación Let's Encrypt.
+### Paso 5: Instalación de Docker y Docker Compose
+En la terminal de la instancia Ubuntu, se actualizaron los repositorios y se instaló el motor de contenedores:
+```bash
+sudo apt update
+sudo apt install docker.io docker-compose -y
+sudo systemctl start docker
+sudo systemctl enable docker
